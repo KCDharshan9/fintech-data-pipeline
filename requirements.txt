@@ -1,0 +1,16 @@
+pyspark==3.5.0
+delta-spark==3.2.0
+typer>=0.12
+pydantic>=2.8
+pydantic-settings>=2.4
+faker>=25.0
+numpy
+pandas
+streamlit>=1.37
+plotly>=5.22
+pillow>=11.0
+pytest
+pytest-cov
+ruff
+
+
