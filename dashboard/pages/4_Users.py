@@ -14,7 +14,7 @@ def load_user_data():
     signup_dates = pd.date_range("2022-01-01", "2023-12-31", freq="D")
     return pd.DataFrame({
         "user_id": range(1, n+1),
-        "country": np.random.choice(["IN", "US", "GB", "SG", "AE", "TH", "ID", "PH", "MY"], n, p=[0.35,0.15,0.08,0.05,0.05,0.04,0.04,0.03,0.03]),
+        "country": np.random.choice(["IN", "US", "GB", "SG", "AE", "TH", "ID", "PH", "MY"], n, p=[0.40, 0.18, 0.10, 0.06, 0.06, 0.05, 0.05, 0.05, 0.05]),
         "city": np.random.choice(["Mumbai", "Delhi", "Bangalore", "New York", "London", "Singapore", "Dubai", "Bangkok", "Jakarta", "Manila", "Kuala Lumpur"], n),
         "device_type": np.random.choice(["ios", "android", "web", "desktop"], n, p=[0.35,0.45,0.15,0.05]),
         "kyc_status": np.random.choice(["verified", "pending", "not_started"], n, p=[0.65,0.15,0.2]),

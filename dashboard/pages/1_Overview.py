@@ -1,7 +1,7 @@
 import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
-from datetime import date, timedelta
+from datetime import date
 import pandas as pd
 import numpy as np
 
@@ -12,8 +12,9 @@ st.title("Executive Overview")
 st.sidebar.header("Filters")
 date_range = st.sidebar.date_input(
     "Date Range",
-    value=(date.today() - timedelta(days=90), date.today()),
-    max_value=date.today(),
+    value=(date(2023, 1, 1), date(2023, 12, 31)),
+    min_value=date(2023, 1, 1),
+    max_value=date(2023, 12, 31),
 )
 
 country_filter = st.sidebar.multiselect(
@@ -26,7 +27,7 @@ country_filter = st.sidebar.multiselect(
 def load_sample_data():
     np.random.seed(42)
     dates = pd.date_range(start="2023-01-01", end="2023-12-31", freq="D")
-    countries = np.random.choice(["IN", "US", "GB", "SG", "AE", "TH", "ID", "PH", "MY"], size=len(dates), p=[0.35,0.15,0.08,0.05,0.05,0.04,0.04,0.03,0.03])
+    countries = np.random.choice(["IN", "US", "GB", "SG", "AE", "TH", "ID", "PH", "MY"], size=len(dates), p=[0.40, 0.18, 0.10, 0.06, 0.06, 0.05, 0.05, 0.05, 0.05])
     gmv = np.random.lognormal(mean=11, sigma=0.5, size=len(dates))
     success_rate = np.random.normal(0.92, 0.02, size=len(dates)).clip(0.8, 0.99)
     txn_count = np.random.poisson(5000, size=len(dates))

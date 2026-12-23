@@ -1,16 +1,48 @@
 from pathlib import Path
+import shutil
 
 import pandas as pd
+import pyarrow.dataset as ds
 
 SILVER = Path("data/silver")
 GOLD = Path("data/gold")
 
 
+def reset_dir(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    for child in path.iterdir():
+        if child.name == ".gitkeep":
+            continue
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+
+
+def read_parquet(path: Path, columns=None) -> pd.DataFrame:
+    if path.is_dir():
+        dataset = ds.dataset(str(path), format="parquet", partitioning="hive")
+        table = dataset.to_table(columns=columns) if columns else dataset.to_table()
+        return table.to_pandas()
+    return pd.read_parquet(path, columns=columns)
+
+
+def write_gold(df: pd.DataFrame, name: str, partition_cols=None) -> None:
+    GOLD.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(
+        GOLD / f"{name}.parquet",
+        index=False,
+        partition_cols=partition_cols,
+    )
+    print(f"gold/{name} done ({len(df)} rows)")
+
+
 def dim_user():
-    users = pd.read_parquet(SILVER / "users.parquet")
-    import pyarrow.dataset as ds
-    txns_ds = ds.dataset(str(SILVER / "transactions.parquet"), format="parquet", partitioning=["year", "month", "day"])
-    txns = txns_ds.to_table().to_pandas()
+    users = read_parquet(SILVER / "users.parquet")
+    txns = read_parquet(
+        SILVER / "transactions.parquet",
+        columns=["status", "user_id", "txn_date", "amount_usd"],
+    )
 
     agg = txns[txns["status"] == "SUCCESS"].groupby("user_id").agg(
         first_txn_date=("txn_date", "min"),
@@ -21,19 +53,20 @@ def dim_user():
 
     df = users.merge(agg, on="user_id", how="left")
     df["cohort_month"] = pd.to_datetime(df["signup_date"]).dt.strftime("%Y-%m")
-    df["is_active_30d"] = (pd.Timestamp.now() - pd.to_datetime(df["last_txn_date"])).dt.days <= 30
+    df["is_active_30d"] = (
+        pd.Timestamp.now().normalize() - pd.to_datetime(df["last_txn_date"])
+    ).dt.days <= 30
     df["avg_ticket_usd"] = (df["lifetime_value_usd"] / df["txn_count"]).round(2)
 
-    GOLD.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(GOLD / "dim_user.parquet", index=False)
-    print(f"gold/dim_user done ({len(df)} rows)")
+    write_gold(df, "dim_user")
 
 
 def dim_merchant():
-    merchants = pd.read_parquet(SILVER / "merchants.parquet")
-    import pyarrow.dataset as ds
-    txns_ds = ds.dataset(str(SILVER / "transactions.parquet"), format="parquet", partitioning=["year", "month", "day"])
-    txns = txns_ds.to_table().to_pandas()
+    merchants = read_parquet(SILVER / "merchants.parquet")
+    txns = read_parquet(
+        SILVER / "transactions.parquet",
+        columns=["status", "merchant_id", "amount_usd"],
+    )
 
     agg = txns[txns["status"] == "SUCCESS"].groupby("merchant_id").agg(
         total_volume_usd=("amount_usd", "sum"),
@@ -48,15 +81,11 @@ def dim_merchant():
         labels=["micro", "small", "medium", "large", "enterprise"],
     )
 
-    GOLD.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(GOLD / "dim_merchant.parquet", index=False)
-    print(f"gold/dim_merchant done ({len(df)} rows)")
+    write_gold(df, "dim_merchant")
 
 
 def dim_time():
-    import pyarrow.dataset as ds
-    txns_ds = ds.dataset(str(SILVER / "transactions.parquet"), format="parquet", partitioning=["year", "month", "day"])
-    txns = txns_ds.to_table().to_pandas()
+    txns = read_parquet(SILVER / "transactions.parquet", columns=["txn_date"])
     dates = pd.date_range(start=txns["txn_date"].min(), end=txns["txn_date"].max())
 
     df = pd.DataFrame({"date": dates})
@@ -66,15 +95,11 @@ def dim_time():
     df["quarter"] = df["date"].dt.quarter
     df["is_weekend"] = df["date"].dt.dayofweek >= 5
 
-    GOLD.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(GOLD / "dim_time.parquet", index=False)
-    print(f"gold/dim_time done ({len(df)} rows)")
+    write_gold(df, "dim_time")
 
 
 def dim_currency():
-    import pyarrow.dataset as ds
-    fx_ds = ds.dataset(str(SILVER / "fx_rates.parquet"), format="parquet", partitioning=["year", "month"])
-    fx = fx_ds.to_table().to_pandas()
+    fx = read_parquet(SILVER / "fx_rates.parquet")
     currencies = fx[fx["base_ccy"] == "USD"]["quote_ccy"].unique()
 
     info = {
@@ -97,38 +122,32 @@ def dim_currency():
         })
 
     df = pd.DataFrame(rows)
-    GOLD.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(GOLD / "dim_currency.parquet", index=False)
-    print(f"gold/dim_currency done ({len(df)} rows)")
+    write_gold(df, "dim_currency")
 
 
 def fct_transaction():
-    import pyarrow.dataset as ds
-    txns_ds = ds.dataset(str(SILVER / "transactions.parquet"), format="parquet", partitioning=["year", "month", "day"])
-    df = txns_ds.to_table().to_pandas()
-
+    df = read_parquet(SILVER / "transactions.parquet")
     df["is_success"] = df["status"] == "SUCCESS"
     df["is_failed"] = df["status"] == "FAILED"
     df["is_refunded"] = df["status"] == "REFUNDED"
+    df["year"] = pd.to_datetime(df["txn_date"]).dt.year.astype("int32")
+    df["month"] = pd.to_datetime(df["txn_date"]).dt.month.astype("int32")
+    df["day"] = pd.to_datetime(df["txn_date"]).dt.day.astype("int32")
 
-    GOLD.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(GOLD / "fct_transaction.parquet", index=False, partition_cols=["year", "month", "day"])
-    print(f"gold/fct_transaction done ({len(df)} rows)")
+    write_gold(df, "fct_transaction", partition_cols=["year", "month", "day"])
 
 
 def fct_chargeback():
-    import pyarrow.dataset as ds
-    cb_ds = ds.dataset(str(SILVER / "chargebacks.parquet"), format="parquet", partitioning=["year", "month"])
-    df = cb_ds.to_table().to_pandas()
-
+    df = read_parquet(SILVER / "chargebacks.parquet")
     df["is_fraud"] = df["reason_code"] == "FRAUD"
+    df["year"] = pd.to_datetime(df["filed_date"]).dt.year.astype("int32")
+    df["month"] = pd.to_datetime(df["filed_date"]).dt.month.astype("int32")
 
-    GOLD.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(GOLD / "fct_chargeback.parquet", index=False, partition_cols=["year", "month"])
-    print(f"gold/fct_chargeback done ({len(df)} rows)")
+    write_gold(df, "fct_chargeback", partition_cols=["year", "month"])
 
 
 if __name__ == "__main__":
+    reset_dir(GOLD)
     dim_user()
     dim_merchant()
     dim_time()

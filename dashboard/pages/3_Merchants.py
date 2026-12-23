@@ -19,7 +19,7 @@ def load_merchant_data():
             "Clothing Stores", "Hotels", "Drug Stores", "Telecommunications",
             "Beauty/Spas", "Miscellaneous Retail"
         ], n),
-        "country": np.random.choice(["IN", "US", "GB", "SG", "AE", "TH", "ID", "PH", "MY"], n, p=[0.35,0.15,0.08,0.05,0.05,0.04,0.04,0.03,0.03]),
+        "country": np.random.choice(["IN", "US", "GB", "SG", "AE", "TH", "ID", "PH", "MY"], n, p=[0.40, 0.18, 0.10, 0.06, 0.06, 0.05, 0.05, 0.05, 0.05]),
         "risk_tier": np.random.choice(["low", "medium", "high"], n, p=[0.6,0.3,0.1]),
         "total_volume_usd": np.random.lognormal(10, 2, n).clip(100, 10_000_000),
         "txn_count": np.random.poisson(1000, n).clip(1, 100000),

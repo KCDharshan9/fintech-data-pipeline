@@ -1,5 +1,6 @@
 import os
 import random
+import shutil
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -325,6 +326,13 @@ def main() -> None:
 
     landing_path = Path(cfg["landing"])
     landing_path.mkdir(parents=True, exist_ok=True)
+    for child in landing_path.iterdir():
+        if child.name == ".gitkeep":
+            continue
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
 
     print(f"Generating {cfg['users']} users...")
     users_df = generate_users(cfg["users"], start_date, end_date)

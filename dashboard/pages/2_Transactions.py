@@ -14,11 +14,11 @@ def load_txn_data():
     return pd.DataFrame({
         "txn_id": range(n),
         "amount_usd": np.random.lognormal(4.5, 1.2, n).clip(1, 50000),
-        "currency": np.random.choice(["USD", "EUR", "GBP", "INR", "SGD", "AED"], n, p=[0.4,0.1,0.05,0.25,0.03,0.02]),
+        "currency": np.random.choice(["USD", "EUR", "GBP", "INR", "SGD", "AED"], n, p=[0.40, 0.15, 0.10, 0.25, 0.05, 0.05]),
         "status": np.random.choice(["SUCCESS", "FAILED", "REFUNDED", "PENDING"], n, p=[0.88, 0.08, 0.02, 0.02]),
         "method": np.random.choice(["card", "upi", "wallet", "netbanking", "emi", "bnpl"], n, p=[0.45,0.25,0.15,0.08,0.04,0.03]),
         "channel": np.random.choice(["app", "web", "pos", "qr", "api"], n, p=[0.5,0.2,0.15,0.1,0.05]),
-        "failure_reason": np.random.choice([None, "insufficient_funds", "expired_card", "fraud_block", "network_timeout", "invalid_cvv", "card_declined", "technical_error"], n, p=[0.9, 0.03, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01]),
+        "failure_reason": np.random.choice([None, "insufficient_funds", "expired_card", "fraud_block", "network_timeout", "invalid_cvv", "card_declined", "technical_error"], n, p=[0.91, 0.03, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01]),
         "txn_date": pd.date_range("2023-01-01", periods=n, freq="15min"),
     })
 
