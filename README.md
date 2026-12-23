@@ -1,10 +1,10 @@
 # FinTech Payments Data Pipeline
 
-End-to-end data engineering project using PySpark and Delta Lake with medallion architecture.
+End-to-end data engineering project using a medallion architecture (landing, bronze, silver, gold) built with pandas, PyArrow, and Streamlit.
 
 ## What it does
 
-Ingests synthetic FinTech payment data through landing, bronze, silver, and gold layers, then serves analytics through a Streamlit dashboard.
+Generates synthetic FinTech payment data, processes it through bronze, silver, and gold layers as Parquet datasets, and serves analytics through an interactive Streamlit dashboard.
 
 ## Data
 
@@ -16,9 +16,12 @@ Ingests synthetic FinTech payment data through landing, bronze, silver, and gold
 
 ## Tech stack
 
-- PySpark — distributed data processing
-- Delta Lake — table format with ACID transactions
-- Streamlit — analytics dashboard
+- pandas - data generation and transformation
+- PyArrow - Parquet storage, hive partitioning, and partitioned reads
+- Streamlit - interactive analytics dashboard
+- Plotly - interactive charts
+- Faker and NumPy - synthetic data generation
+- pytest - tests
 - Python 3.11+
 
 ## How to run
@@ -38,21 +41,24 @@ python pipeline/run_gold.py     # build gold star schema
 streamlit run dashboard/app.py
 ```
 
+The dashboard ships with built-in sample data so it can be deployed without running the local pipeline.
+
 ## Project structure
 
 ```
-data/           # Data layers (landing, bronze, silver, gold)
-dashboard/      # Streamlit dashboard
-pipeline/       # PySpark pipeline scripts
-scripts/        # Data generation
-tests/          # Unit and integration tests
+.streamlit/     # Streamlit theme configuration
+data/           # Generated data layers (landing, bronze, silver, gold)
+dashboard/      # Streamlit dashboard and shared UI helpers
+pipeline/       # pandas + PyArrow pipeline scripts
+scripts/        # Synthetic data generation
+tests/          # Tests for data generation and pipeline helpers
 requirements.txt
 README.md
 ```
 
 ## Dashboard pages
 
-1. Overview — Executive KPIs and trends
-2. Transactions — Volume, methods, channels, failures
-3. Merchants — Top merchants, risk analysis, chargebacks
-4. Users — Cohorts, LTV, geographic, KYC
+1. Overview - Executive KPIs and trends
+2. Transactions - Volume, methods, channels, failures
+3. Merchants - Top merchants, risk analysis, chargebacks
+4. Users - Cohorts, LTV, geographic, KYC

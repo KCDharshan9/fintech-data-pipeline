@@ -37,6 +37,3 @@ Thumbs.db
 
 # Notebooks
 notebooks/.ipynb_checkpoints/
-
-# Delta Lake
-delta_log/
